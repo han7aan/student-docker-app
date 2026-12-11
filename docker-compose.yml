@@ -1,0 +1,50 @@
+services:
+
+  frontend:
+    build: ./frontend
+    container_name: student-frontend
+    ports:
+      - "3000:80"
+    networks:
+      - student-network
+    depends_on:
+      - backend
+
+  backend:
+    build: ./backend
+    container_name: student-backend
+    environment:
+      DB_HOST: database
+      DB_USER: appuser
+      DB_PASSWORD: app123
+      DB_NAME: studentdb
+    networks:
+      - student-network
+    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+    image: mysql:8.0
+    container_name: student-database
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: studentdb
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: app123
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - student-network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+networks:
+  student-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
